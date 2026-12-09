@@ -179,7 +179,10 @@ class Messages:
         "  Enter   = no, use an interval instead"
     )
     DAYS_OF_MONTH_PROMPT = "Days of month"
-    DAYS_OF_MONTH_KEEP = " (Enter = keep '{days}', - = clear)"
+    DAYS_OF_MONTH_KEEP = (
+        " (Enter = keep '{days}', - = clear and pick an interval; "
+        "interval 0 = manual only)"
+    )
 
 
 class Defaults:
