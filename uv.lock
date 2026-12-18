@@ -254,7 +254,7 @@ wheels = [
 [[package]]
 name = "bot-commander"
 version = "0.1.0"
-source = { git = "https://github.com/BenjaminKobjolke/bot-commander.git#da05bd3b9304a17745a4fb091b42f0f1c1094379" }
+source = { git = "https://github.com/BenjaminKobjolke/bot-commander.git#c4cb34b80762ad7a8a03decdd46d59c94eeecbbb" }
 
 [[package]]
 name = "cffi"
@@ -1379,7 +1379,7 @@ wheels = [
 [[package]]
 name = "xmpp-bot"
 version = "0.1.0"
-source = { git = "https://github.com/BenjaminKobjolke/xmpp-bot.git#f1b9e013f5c97174825b43baa8681df31cc81298" }
+source = { git = "https://github.com/BenjaminKobjolke/xmpp-bot.git#3b291654203c514638a999c4a7836e2b805f3653" }
 dependencies = [
     { name = "python-dotenv" },
     { name = "slixmpp", extra = ["xep-0363"] },

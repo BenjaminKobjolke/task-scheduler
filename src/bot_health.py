@@ -1,5 +1,8 @@
 """Bot health monitoring and auto-reconnection."""
 
+import time
+from collections.abc import Callable
+
 from bot_commander import BotManager
 
 from .constants import Bot
@@ -18,10 +21,17 @@ class BotHealthMonitor:
         reconnect_attempts: Number of consecutive reconnect attempts made.
     """
 
-    def __init__(self, bot_manager: BotManager, logger: Logger) -> None:
+    def __init__(
+        self,
+        bot_manager: BotManager,
+        logger: Logger,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._bot_manager = bot_manager
         self._logger = logger
+        self._clock = clock
         self.reconnect_attempts: int = 0
+        self._exhausted_at: float | None = None
 
     def is_alive(self) -> bool:
         """Check whether the bot adapter thread is still running.
@@ -74,6 +84,25 @@ class BotHealthMonitor:
             self._logger.error(f"Bot reconnect failed: {exc}", exc_info=True)
             return False
 
+    def _retry_due(self) -> bool:
+        """Allow one slow retry per interval once the fast attempts are used up.
+
+        A failed start now leaves nothing reconnecting in the background, so without
+        this the bot would stay offline until a scheduler restart.
+        """
+        now = self._clock()
+        if self._exhausted_at is None:
+            self._exhausted_at = now
+            self._logger.error(
+                f"Bot reconnect attempts exhausted ({Bot.MAX_RECONNECT_ATTEMPTS}). "
+                f"Retrying every {Bot.EXHAUSTED_RETRY_INTERVAL_SECONDS // 60} minutes."
+            )
+            return False
+        if now - self._exhausted_at < Bot.EXHAUSTED_RETRY_INTERVAL_SECONDS:
+            return False
+        self._exhausted_at = now
+        return True
+
     def check_health(self) -> None:
         """Run a single health check cycle.
 
@@ -81,15 +110,11 @@ class BotHealthMonitor:
         alive but disconnected also triggers reconnection.
         """
         if self.is_alive() and self.is_connected():
-            if self.reconnect_attempts > 0:
-                self.reconnect_attempts = 0
+            self.reconnect_attempts = 0
+            self._exhausted_at = None
             return
 
-        if self.reconnect_attempts >= Bot.MAX_RECONNECT_ATTEMPTS:
-            self._logger.error(
-                f"Bot reconnect attempts exhausted ({Bot.MAX_RECONNECT_ATTEMPTS}). "
-                "Bot will remain offline until scheduler restart."
-            )
+        if self.reconnect_attempts >= Bot.MAX_RECONNECT_ATTEMPTS and not self._retry_due():
             return
 
         if not self.is_alive():

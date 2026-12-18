@@ -210,6 +210,9 @@ if __name__ == "__main__":
                     health_monitor = BotHealthMonitor(bot_manager, bot_logger)
             except Exception as e:
                 bot_logger.error(f"Bot failed to start: {e}", exc_info=True)
+                # A failed start leaves nothing reconnecting; the monitor retries it.
+                processor.set_notifier(bot_manager.send_message)
+                health_monitor = BotHealthMonitor(bot_manager, bot_logger)
 
         tasks = scheduler.list_tasks()
         logger.info("Current tasks:" + format_task_list(tasks, show_next_run=True))

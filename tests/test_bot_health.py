@@ -232,3 +232,61 @@ class TestCheckHealth:
         mock_bot_manager.shutdown.assert_not_called()
         mock_bot_manager.start.assert_not_called()
         mock_logger.error.assert_called()
+
+
+class TestExhaustedRetry:
+    """After the attempts are used up the monitor retries slowly instead of never."""
+
+    @pytest.fixture
+    def clock(self) -> list[float]:
+        return [1000.0]
+
+    @pytest.fixture
+    def exhausted(
+        self, mock_bot_manager: MagicMock, mock_logger: MagicMock, clock: list[float]
+    ) -> BotHealthMonitor:
+        monitor = BotHealthMonitor(mock_bot_manager, mock_logger, clock=lambda: clock[0])
+        monitor.reconnect_attempts = Bot.MAX_RECONNECT_ATTEMPTS
+        mock_bot_manager._adapter._thread.is_alive.return_value = False
+        mock_bot_manager.start.return_value = False
+        return monitor
+
+    def test_logs_exhaustion_once(
+        self, exhausted: BotHealthMonitor, mock_logger: MagicMock, clock: list[float]
+    ) -> None:
+        with patch.object(exhausted, "is_connected", return_value=False):
+            for _ in range(10):
+                exhausted.check_health()
+                clock[0] += Bot.HEALTH_CHECK_INTERVAL_SECONDS
+
+        mock_logger.error.assert_called_once()
+
+    def test_retries_once_per_interval(
+        self, exhausted: BotHealthMonitor, mock_bot_manager: MagicMock, clock: list[float]
+    ) -> None:
+        with patch.object(exhausted, "is_connected", return_value=False):
+            exhausted.check_health()
+            clock[0] += Bot.EXHAUSTED_RETRY_INTERVAL_SECONDS - 1
+            exhausted.check_health()
+            mock_bot_manager.start.assert_not_called()
+
+            clock[0] += 1
+            exhausted.check_health()
+            exhausted.check_health()
+
+        mock_bot_manager.start.assert_called_once()
+
+    def test_successful_retry_ends_exhaustion(
+        self,
+        exhausted: BotHealthMonitor,
+        mock_bot_manager: MagicMock,
+        mock_logger: MagicMock,
+        clock: list[float],
+    ) -> None:
+        with patch.object(exhausted, "is_connected", return_value=False):
+            exhausted.check_health()
+            clock[0] += Bot.EXHAUSTED_RETRY_INTERVAL_SECONDS
+            mock_bot_manager.start.return_value = True
+            exhausted.check_health()
+
+        assert exhausted.reconnect_attempts == 0

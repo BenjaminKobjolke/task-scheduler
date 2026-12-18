@@ -51,6 +51,7 @@ python main.py
 # Gracefully stop the running scheduler
 python main.py --shutdown        # or shutdown.bat
 tools\run_tests.bat            # Run the test suite (pytest -v)
+tools\run_integration_tests.bat  # Bot reconnect stress test (xmpp extra, real DNS, ~2 min)
 
 # Task management
 python main.py --add              # Interactive add
