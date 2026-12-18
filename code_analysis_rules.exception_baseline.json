@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "file": "src/scheduler.py",
+      "function": null,
+      "metric": "lines",
+      "rule": "max_lines_per_file",
+      "value": 492
+    }
+  ],
+  "version": 1
+}
