@@ -64,9 +64,10 @@ def _udp_endpoints() -> int | None:
     """UDP endpoints owned by this process; None where the OS cannot report them."""
     if sys.platform != "win32":
         return None
+    # Filtered here because -OwningProcess reports "no endpoints" as an error, like a failed query.
     command = (
-        f"(Get-NetUDPEndpoint -OwningProcess {os.getpid()} "
-        "-ErrorAction SilentlyContinue | Measure-Object).Count"
+        "$ErrorActionPreference = 'Stop'; "
+        f"@(Get-NetUDPEndpoint | Where-Object OwningProcess -eq {os.getpid()}).Count"
     )
     result = subprocess.run(
         ["powershell", "-NoProfile", "-Command", command],
@@ -74,7 +75,11 @@ def _udp_endpoints() -> int | None:
         text=True,
         check=False,
     )
-    return int(result.stdout.strip() or 0)
+    count = result.stdout.strip()
+    assert result.returncode == 0 and count.isdigit(), (
+        f"UDP endpoint query failed (exit {result.returncode}): {result.stderr.strip() or count!r}"
+    )
+    return int(count)
 
 
 def _snapshot() -> Snapshot:
@@ -108,6 +113,11 @@ def test_bot_restart_cycles_keep_resources_bounded(monkeypatch: pytest.MonkeyPat
         monitor.check_health()
         if check % SAMPLE_EVERY_CHECKS == 0:
             samples.append(_snapshot())
+            print(
+                f"Integration progress: completed {check}/{SAMPLES * SAMPLE_EVERY_CHECKS} checks "
+                f"({len(samples)}/{SAMPLES} resource samples)",
+                flush=True,
+            )
 
     manager.shutdown()
     time.sleep(3)

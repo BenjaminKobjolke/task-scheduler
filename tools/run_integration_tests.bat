@@ -7,6 +7,6 @@ if errorlevel 1 (
     exit /b 1
 )
 set TASK_SCHEDULER_INTEGRATION=1
-uv run pytest tests/integration -v
+uv run pytest tests/integration -v -s
 set TESTRESULT=%ERRORLEVEL%
 exit /b %TESTRESULT%
