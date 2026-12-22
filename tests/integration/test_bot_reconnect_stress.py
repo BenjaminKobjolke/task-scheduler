@@ -21,6 +21,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.constants import Bot
+from src.logger import Logger
+
 pytestmark = pytest.mark.skipif(
     os.environ.get("TASK_SCHEDULER_INTEGRATION") != "1",
     reason="set TASK_SCHEDULER_INTEGRATION=1 to run the bot reconnect stress test",
@@ -28,12 +31,6 @@ pytestmark = pytest.mark.skipif(
 
 slixmpp = pytest.importorskip("slixmpp")
 xmpp_bot = pytest.importorskip("xmpp_bot")
-
-from bot_commander import BotManager
-
-from src.bot_health import BotHealthMonitor
-from src.constants import Bot
-from src.logger import Logger
 
 CHECK_SECONDS = 2.0
 SAMPLE_EVERY_CHECKS = 5
@@ -88,6 +85,11 @@ def _snapshot() -> Snapshot:
 
 @pytest.mark.timeout(900)
 def test_bot_restart_cycles_keep_resources_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Imported here: both need the bot extra, which the importorskip calls above guard.
+    from bot_commander import BotManager
+
+    from src.bot_health import BotHealthMonitor
+
     fast_settings = functools.partial(xmpp_bot.Settings, connect_timeout=1, retry_delay=0.2)
     monkeypatch.setattr("bot_commander.adapters.xmpp.XmppSettings", fast_settings)
     monkeypatch.setattr("xmpp_bot.bot.MAX_RECONNECT_DELAY", 0.5)
