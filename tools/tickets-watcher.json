@@ -10,20 +10,25 @@
     "install_telegram_bot.bat",
     "install_xmpp_bot.bat",
     "reinstall.bat",
+    "run_integration_tests.bat",
     "run_tests.bat"
   ],
   "analysis_commands": [
     "tools\\analyze_code.bat",
-    "tools\\run_tests.bat"
+    "tools\\run_tests.bat",
+    "tools\\run_integration_tests.bat"
   ],
   "analysis_commands_seen": {
     "scripts": [
       "analyze_code.bat",
       "fix_ruff_issues.bat",
       "fix_ruff_issues_dry_run.bat",
+      "graphify_update.bat",
       "install_telegram_bot.bat",
       "install_xmpp_bot.bat",
-      "reinstall.bat"
+      "reinstall.bat",
+      "run_integration_tests.bat",
+      "run_tests.bat"
     ],
     "tests": true
   },
